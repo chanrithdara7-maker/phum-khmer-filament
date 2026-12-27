@@ -2,6 +2,8 @@
 
 A real-time physically based 3D traditional Cambodian village rendered with **Google Filament `v1.82.0` WebGL2 / WebAssembly**, grounded directly in real Wikimedia Commons photographs of rural Khmer stilt houses and waterside compounds.
 
+**Live Demo:** [https://chanrithdara7-maker.github.io/phum-khmer-filament/](https://chanrithdara7-maker.github.io/phum-khmer-filament/)
+
 ## Architectural Landmarks (Grounded in Real Photos)
 
 Every structure, roof pitch, stilt layout, stair angle, and material was designed after studying the five reference photographs stored in `assets/references/`:
