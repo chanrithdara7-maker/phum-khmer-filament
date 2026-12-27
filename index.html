@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ភូមិខ្មែរ · Phum Khmer (Google Filament 3D Village)</title>
+  <meta name="description" content="Real-time physically based 3D traditional Cambodian village rendered with Google Filament WebGL2/WASM and modeled after real Khmer architectural photographs." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312201b'/%3E%3Cpath d='M6 19L16 8l10 11H6z' fill='%23ee9b2f'/%3E%3Crect x='10' y='19' width='12' height='7' fill='%23f5efe1'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Serif+Khmer:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="filament-canvas" aria-label="Interactive 3D traditional Cambodian village rendered with Google Filament"></canvas>
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <h1 class="brand-title">ភូមិខ្មែរ</h1>
+      <span class="brand-sub">Phum Khmer · Filament PBR</span>
+    </div>
+
+    <div class="topbar-controls">
+      <fieldset class="mood-toggle" aria-label="Lighting mood">
+        <input type="radio" name="mood" id="mood-day" value="day" />
+        <label for="mood-day">ព្រឹកថ្ងៃថ្លា</label>
+
+        <input type="radio" name="mood" id="mood-sunset" value="sunset" checked />
+        <label for="mood-sunset">ថ្ងៃលិច</label>
+
+        <input type="radio" name="mood" id="mood-night" value="night" />
+        <label for="mood-night">យប់ភូមិខ្មែរ</label>
+      </fieldset>
+
+      <button type="button" class="nav-toggle" id="btn-references" aria-expanded="false" aria-controls="drawer-references">
+        រូបភាពពិតយោង
+      </button>
+      <button type="button" class="nav-toggle" id="btn-tuning" aria-expanded="false" aria-controls="popover-tuning">
+        ពន្លឺ
+      </button>
+    </div>
+  </header>
+
+  <aside class="tuning-popover" id="popover-tuning" hidden aria-label="Filament engine lighting controls">
+    <div class="panel-header">
+      <h2>ការកំណត់ Filament</h2>
+      <button type="button" class="icon-close" id="close-tuning" aria-label="Close lighting panel">×</button>
+    </div>
+    <div class="tuning-group">
+      <div class="control-row">
+        <label for="ctrl-sun-az">មុំព្រះអាទិត្យ · Sun azimuth</label>
+        <span class="tabular" id="val-sun-az">235°</span>
+      </div>
+      <input type="range" id="ctrl-sun-az" min="0" max="360" step="1" value="235" />
+    </div>
+    <div class="tuning-group">
+      <div class="control-row">
+        <label for="ctrl-exposure">ពន្លឺ · Exposure</label>
+        <span class="tabular" id="val-exposure">+0.10</span>
+      </div>
+      <input type="range" id="ctrl-exposure" min="-1.5" max="1.2" step="0.05" value="0.10" />
+    </div>
+    <div class="tuning-group">
+      <div class="control-row">
+        <label for="ctrl-tonemap">Tone mapping</label>
+        <select id="ctrl-tonemap">
+          <option value="ACES" selected>ACES</option>
+          <option value="FILMIC">Filmic</option>
+        </select>
+      </div>
+    </div>
+    <div class="tuning-checks">
+      <label class="switch-row">
+        <span>Screen-space AO</span>
+        <input type="checkbox" id="ctrl-ssao" />
+      </label>
+      <label class="switch-row">
+        <span>HDR Bloom</span>
+        <input type="checkbox" id="ctrl-bloom" />
+      </label>
+      <label class="switch-row">
+        <span>Tropical mist</span>
+        <input type="checkbox" id="ctrl-fog" />
+      </label>
+    </div>
+  </aside>
+
+  <aside class="drawer drawer-left" id="drawer-references" hidden aria-label="Real reference photographs">
+    <div class="panel-header">
+      <h2>រូបភាពពិតយោង</h2>
+      <button type="button" class="icon-close" id="close-references" aria-label="Close reference photos">×</button>
+    </div>
+    <p class="drawer-intro">
+      Every house type, roof slope, stair, and waterside boardwalk in this 3D scene is modeled from these real Cambodian photographs. Click Match Angle to align the live Filament view side by side.
+    </p>
+    <div class="upload-row">
+      <label class="upload-label" for="ref-upload">បញ្ចូលរូបភាពផ្ទាល់ខ្លួន · Compare your photo</label>
+      <input type="file" id="ref-upload" accept="image/*" hidden />
+    </div>
+    <div id="custom-ref-preview" class="custom-ref" hidden>
+      <img id="custom-ref-img" alt="Uploaded reference photo" />
+      <p class="ref-note">Your photo is loaded locally beside the live 3D Filament canvas.</p>
+    </div>
+    <div class="ref-list" id="ref-list"></div>
+  </aside>
+
+  <aside class="drawer drawer-right" id="drawer-landmark" hidden aria-label="Selected landmark details">
+    <div class="panel-header">
+      <h2 id="landmark-title-km">ផ្ទះខ្មែរ</h2>
+      <button type="button" class="icon-close" id="close-landmark" aria-label="Close landmark details">×</button>
+    </div>
+    <p class="landmark-en" id="landmark-title-en">Double-Tiered Khmer Stilt House</p>
+    <p class="landmark-body" id="landmark-body"></p>
+    <div class="landmark-ref-wrap" id="landmark-ref-wrap" hidden>
+      <img id="landmark-ref-img" alt="Matching real reference photograph" />
+    </div>
+    <button type="button" class="primary-action" id="btn-focus-landmark">
+      ផ្ដោតកាមេរ៉ា · Focus View
+    </button>
+  </aside>
+
+  <nav class="viewpoint-bar" id="viewpoint-bar" aria-label="Village viewpoints">
+    <div class="viewpoint-tabs" id="viewpoint-tabs" role="tablist"></div>
+  </nav>
+
+  <div class="engine-status" id="engine-status" aria-live="polite">
+    <span class="tabular" id="fps-readout">Filament v1.82</span>
+  </div>
+
+  <div class="loading-screen" id="loading-screen" role="status" aria-live="polite">
+    <div class="loading-inner">
+      <h2 class="loading-title">ភូមិខ្មែរ</h2>
+      <p class="loading-text" id="loading-text">កំពុងផ្ទុកម៉ាស៊ីន Google Filament…</p>
+      <div class="loading-track"><div class="loading-bar" id="loading-bar"></div></div>
+    </div>
+  </div>
+
+  <script src="vendor/filament.js"></script>
+  <script src="vendor/gl-matrix-min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

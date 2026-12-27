@@ -1,0 +1,257 @@
+{
+  "title": "ភូមិខ្មែរ (Phum Khmer)",
+  "lanternLights": [
+    {
+      "label": "Pteas Khmer under-house",
+      "position": [
+        -6.44,
+        1.73,
+        -1.59
+      ]
+    },
+    {
+      "label": "Pteas Khmer veranda",
+      "position": [
+        -5.673,
+        4.63,
+        -0.224
+      ]
+    },
+    {
+      "label": "Rong Dorl porch",
+      "position": [
+        8.589,
+        1.54,
+        -5.978
+      ]
+    },
+    {
+      "label": "Pteas Pet waterside balcony",
+      "position": [
+        7.126,
+        4.2,
+        4.49
+      ]
+    },
+    {
+      "label": "Sala Samnak pavilion",
+      "position": [
+        1.8,
+        3.26,
+        5.8
+      ]
+    },
+    {
+      "label": "Spirit shrine offering light",
+      "position": [
+        -1.276,
+        1.95,
+        0.784
+      ]
+    }
+  ],
+  "waterPlane": {
+    "center": [
+      2.2,
+      -0.18,
+      5.6
+    ],
+    "halfSize": [
+      10.4,
+      7.2
+    ]
+  },
+  "viewpoints": [
+    {
+      "id": "overview",
+      "labelKm": "ទិដ្ឋភាពរួម",
+      "labelEn": "Overview",
+      "target": [
+        0.8,
+        2.2,
+        0.2
+      ],
+      "yaw": 0.42,
+      "pitch": 0.34,
+      "distance": 26.5
+    },
+    {
+      "id": "pteas_khmer",
+      "labelKm": "ផ្ទះខ្មែរ",
+      "labelEn": "Pteas Khmer",
+      "target": [
+        -6.4,
+        2.8,
+        -2.5
+      ],
+      "yaw": 0.48,
+      "pitch": 0.19,
+      "distance": 13.8
+    },
+    {
+      "id": "waterside",
+      "labelKm": "ស្រះឈូក និងសាលា",
+      "labelEn": "Lotus Pond & Sala",
+      "target": [
+        4.4,
+        1.9,
+        4.6
+      ],
+      "yaw": -0.58,
+      "pitch": 0.17,
+      "distance": 14.5
+    },
+    {
+      "id": "rong_dorl",
+      "labelKm": "រោងដោល និងរទេះគោ",
+      "labelEn": "Rong Dorl & Oxcart",
+      "target": [
+        5.8,
+        2.1,
+        -6.5
+      ],
+      "yaw": -0.45,
+      "pitch": 0.2,
+      "distance": 14.0
+    },
+    {
+      "id": "palms",
+      "labelKm": "ដើមត្នោត និងវាលស្រែ",
+      "labelEn": "Sugar Palms",
+      "target": [
+        -1.5,
+        4.5,
+        -8.5
+      ],
+      "yaw": 0.18,
+      "pitch": 0.16,
+      "distance": 24.0
+    }
+  ],
+  "landmarks": {
+    "Pteas_Khmer": {
+      "titleKm": "ផ្ទះខ្មែរពីរជាន់",
+      "titleEn": "Double-Tiered Khmer Stilt House",
+      "summary": "Elevated on 12 thick hardwood stilts (សសរ) with horizontal clapboard walls, a full-width veranda (រានហាល), a 9-step side wooden staircase, clay water jars (ពាងទឹក), a painted lotus-sunburst gable pediment (ហោជាង), an attached thatched kitchen wing, and a hammock under the shaded floor.",
+      "viewpointId": "pteas_khmer",
+      "reference": "ref_village_settlement.jpg"
+    },
+    "Pteas_Rong_Dorl": {
+      "titleKm": "ផ្ទះរោងដោល",
+      "titleEn": "Rural Rong Dorl House",
+      "summary": "Inspired by Cambo_167.jpg: vertical weathered timber walls, a thick palm-thatch gable roof (ដំបូលស្បូវ) weighted down with crossed bamboo ridge poles, a 7-step front wooden ladder stair, and an attached lower kitchen lean-to.",
+      "viewpointId": "rong_dorl",
+      "reference": "ref_rural_stilt_house.jpg"
+    },
+    "Pteas_Pet": {
+      "titleKm": "ផ្ទះប៉ិតមាត់ទឹក",
+      "titleEn": "Waterside Hipped-Roof House",
+      "summary": "Built along and over the lotus pond with front stilts resting in the water bed, matching Cambodian Cultural Village photography. Features a 4-sloped terracotta hip roof crowned by a gilded Khmer gable.",
+      "viewpointId": "waterside",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Sala_Samnak": {
+      "titleKm": "សាលាសំណាក់ និងស្ពានឈើ",
+      "titleEn": "Waterside Pavilion & Pier",
+      "summary": "An open-air rest pavilion connected to both the village bank and Pteas Pet via a dark timber plank boardwalk with vertical-baluster railings, reflecting warm terracotta tiles directly onto the lotus pond.",
+      "viewpointId": "waterside",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Jongruk_Srov": {
+      "titleKm": "ជង្រុកស្រូវ",
+      "titleEn": "Elevated Rice Granary",
+      "summary": "High-stilted woven split-bamboo grain storehouse fitted with circular wooden rat-guard collars on every stilt and topped by a thick palm-thatch roof with crossed ridge poles.",
+      "viewpointId": "rong_dorl",
+      "reference": "ref_rural_stilt_house.jpg"
+    },
+    "Rotes_Ko": {
+      "titleKm": "រទេះគោបុរាណ",
+      "titleEn": "Traditional Khmer Oxcart",
+      "summary": "Handcrafted hardwood village cart with twin 12-spoked wheels, slatted wooden bed, and the iconic curved upturned prow (ក្បាលរទេះ) parked beside the red-ochre laterite lane.",
+      "viewpointId": "overview",
+      "reference": "ref_rural_stilt_house.jpg"
+    },
+    "Srah_Chhouk": {
+      "titleKm": "ស្រះឈូក និងទូកឈើ",
+      "titleEn": "Lotus Pond & Sampan",
+      "summary": "Contoured pond shaded by floating lotus pads (ស្លឹកឈូក), pink lotus blossoms (ផ្កាឈូក), bank stones, and a normal-mapped PBR water surface reflecting sky, roofs, and village lanterns.",
+      "viewpointId": "waterside",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Pond_Water": {
+      "titleKm": "ស្រះឈូក និងទូកឈើ",
+      "titleEn": "Lotus Pond & Sampan",
+      "summary": "Contoured pond shaded by floating lotus pads (ស្លឹកឈូក), pink lotus blossoms (ផ្កាឈូក), bank stones, and a normal-mapped PBR water surface reflecting sky, roofs, and village lanterns.",
+      "viewpointId": "waterside",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Sampan_Boat": {
+      "titleKm": "ទូកឈើខ្មែរ",
+      "titleEn": "Wooden Sampan Rowboat",
+      "summary": "A gently rocking Khmer plank rowboat moored beside the Sala boardwalk with cross benches and wooden paddle.",
+      "viewpointId": "waterside",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Rean_Tevoda": {
+      "titleKm": "រានទេវតា និងរបងឫស្សី",
+      "titleEn": "Spirit House & Bamboo Fence",
+      "summary": "Miniature gilded Khmer gabled spirit shrine mounted on a timber pillar near the home entrance, alongside a traditional split-bamboo fence edging the courtyard.",
+      "viewpointId": "pteas_khmer",
+      "reference": "ref_angkor_khmer_house.jpg"
+    },
+    "Deum_Tnaot": {
+      "titleKm": "ដើមត្នោត និងវាលស្រែ",
+      "titleEn": "Sugar Palms & Rice Paddies",
+      "summary": "Eighteen tall ringed Cambodian sugar palms (Borassus flabellifer) with fruit clusters and arched fan fronds framing the red-laterite lane and emerald monsoon paddy terraces.",
+      "viewpointId": "palms",
+      "reference": "ref_angkor_khmer_house.jpg"
+    }
+  },
+  "references": [
+    {
+      "id": "ref_waterside_village.jpg",
+      "file": "assets/references/ref_waterside_village.jpg",
+      "titleKm": "ភូមិមាត់ទឹក (សៀមរាប)",
+      "titleEn": "Waterside Khmer Village Compound",
+      "source": "Wikimedia Commons · Cambodian Cultural Village",
+      "notes": "Basis for the lotus pond layout, interconnected boardwalk pier, dark teak stilts in water, open Sala pavilion, and bright orange-terracotta tile reflections.",
+      "viewpointId": "waterside"
+    },
+    {
+      "id": "ref_village_settlement.jpg",
+      "file": "assets/references/ref_village_settlement.jpg",
+      "titleKm": "ផ្ទះខ្មែរពីរជាន់ (Cambo_161)",
+      "titleEn": "Classic Double-Tiered Pteas Khmer",
+      "source": "Wikimedia Commons · Cambo_161.jpg",
+      "notes": "Basis for the hero house: thick round stilts, horizontal clapboard walls, full-width front veranda, 9-step side staircase, bamboo kitchen wing, hipped lower tiles, and turquoise-gold lotus gable pediment.",
+      "viewpointId": "pteas_khmer"
+    },
+    {
+      "id": "ref_rural_stilt_house.jpg",
+      "file": "assets/references/ref_rural_stilt_house.jpg",
+      "titleKm": "ផ្ទះខ្មែរជនបទ (Cambo_167)",
+      "titleEn": "Rural Thatched Stilt House",
+      "source": "Wikimedia Commons · Cambo_167.jpg",
+      "notes": "Basis for Pteas Rong Dorl: vertical weathered wood planks, palm-thatch gable roof with crossed bamboo ridge-weight poles, central front stair ladder, and sandy courtyard.",
+      "viewpointId": "rong_dorl"
+    },
+    {
+      "id": "ref_angkor_khmer_house.jpg",
+      "file": "assets/references/ref_angkor_khmer_house.jpg",
+      "titleKm": "ផ្ទះខ្មែរក្បែរអង្គរវត្ត",
+      "titleEn": "Khmer Gable & Sugar Palm near Angkor",
+      "source": "Wikimedia Commons · Angkor Historic Photo",
+      "notes": "Basis for the sunburst gable motif, dramatic upturned curved bargeboard finials, and tall cylindrical sugar palm silhouettes.",
+      "viewpointId": "palms"
+    },
+    {
+      "id": "ref_roof_types.jpg",
+      "file": "assets/references/ref_roof_types.jpg",
+      "titleKm": "ចម្លាក់ដំបូលបាយ័ន",
+      "titleEn": "12th-Century Bayon Bas-Relief Roofs",
+      "source": "Wikimedia Commons · Bayon Temple Relief",
+      "notes": "Historical basis for scalloped overlapping tile courses and upturned Khmer roof eaves finials preserved across modern villages.",
+      "viewpointId": "overview"
+    }
+  ]
+}
