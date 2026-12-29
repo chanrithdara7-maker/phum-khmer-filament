@@ -32,6 +32,9 @@
         <label for="mood-night">យប់ភូមិខ្មែរ</label>
       </fieldset>
 
+      <button type="button" class="nav-toggle nav-toggle-accent" id="btn-yt-studio" aria-expanded="false" aria-controls="drawer-yt-studio">
+        តួអង្គ YT
+      </button>
       <button type="button" class="nav-toggle" id="btn-references" aria-expanded="false" aria-controls="drawer-references">
         រូបភាពពិតយោង
       </button>
@@ -117,6 +120,57 @@
     <button type="button" class="primary-action" id="btn-focus-landmark">
       ផ្ដោតកាមេរ៉ា · Focus View
     </button>
+  </aside>
+
+  <div class="yt-frame-overlay" id="yt-frame-overlay" hidden aria-hidden="true">
+    <div class="yt-frame-box" id="yt-frame-box"></div>
+  </div>
+
+  <aside class="drawer yt-studio-panel" id="drawer-yt-studio" hidden aria-label="YouTube character post and thumbnail studio">
+    <div class="panel-header">
+      <h2>តួអង្គ YouTube 3D</h2>
+      <button type="button" class="icon-close" id="close-yt-studio" aria-label="Close YouTube studio">×</button>
+    </div>
+    <p class="yt-export-note">
+      Procedural 3D Khmer villager sculpted 100% in code with Google Filament PBR. Choose a YouTube frame and pose, then export a clean PNG directly from WebGL2.
+    </p>
+    <div class="yt-field">
+      <span class="yt-label">ទំហំរូបភាព · Frame</span>
+      <fieldset class="yt-segmented" aria-label="YouTube framing format">
+        <input type="radio" name="yt-frame" id="yt-frame-free" value="free" checked />
+        <label for="yt-frame-free">សេរី</label>
+
+        <input type="radio" name="yt-frame" id="yt-frame-1x1" value="post_1x1" />
+        <label for="yt-frame-1x1">1:1</label>
+
+        <input type="radio" name="yt-frame" id="yt-frame-16x9" value="thumb_16x9" />
+        <label for="yt-frame-16x9">16:9</label>
+
+        <input type="radio" name="yt-frame" id="yt-frame-9x16" value="shorts_9x16" />
+        <label for="yt-frame-9x16">9:16</label>
+      </fieldset>
+    </div>
+    <div class="yt-field">
+      <span class="yt-label">កាយវិការ · Pose</span>
+      <fieldset class="yt-segmented" aria-label="Character pose">
+        <input type="radio" name="yt-pose" id="yt-pose-welcome" value="welcome" checked />
+        <label for="yt-pose-welcome">ស្វាគមន៍</label>
+
+        <input type="radio" name="yt-pose" id="yt-pose-wave" value="wave" />
+        <label for="yt-pose-wave">បក់ដៃ</label>
+
+        <input type="radio" name="yt-pose" id="yt-pose-lantern" value="lantern_high" />
+        <label for="yt-pose-lantern">លើកចង្កៀង</label>
+      </fieldset>
+    </div>
+    <label class="switch-row">
+      <span>បង្ហាញចំណងជើង · Title overlay</span>
+      <input type="checkbox" id="ctrl-yt-title" />
+    </label>
+    <button type="button" class="primary-action" id="btn-export-png">
+      ទាញយក PNG · Download PNG
+    </button>
+    <p class="yt-export-note" id="yt-export-status" aria-live="polite"></p>
   </aside>
 
   <nav class="viewpoint-bar" id="viewpoint-bar" aria-label="Village viewpoints">

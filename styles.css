@@ -537,6 +537,99 @@ input[type="range"] {
   transition: width 260ms var(--ease);
 }
 
+/* YouTube Character Studio & Aspect Safe-Frame Overlay */
+.nav-toggle-accent {
+  border-color: hsla(35, 88%, 56%, 0.45);
+  color: var(--accent);
+}
+
+.yt-frame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.yt-frame-box {
+  border: 2px solid hsla(35, 88%, 56%, 0.85);
+  box-shadow: 0 0 0 9999px rgba(6, 12, 10, 0.48);
+  border-radius: 4px;
+  transition: width 220ms var(--ease), height 220ms var(--ease);
+}
+
+.yt-studio-panel {
+  top: 68px;
+  left: 20px;
+  width: min(330px, calc(100vw - 28px));
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.yt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yt-label {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.yt-segmented {
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: hsla(162, 24%, 12%, 0.9);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+}
+
+.yt-segmented input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.yt-segmented label {
+  text-align: center;
+  padding: 6px 6px;
+  border-radius: 7px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 180ms var(--ease), color 180ms var(--ease);
+}
+
+.yt-segmented label:hover {
+  color: var(--text);
+}
+
+.yt-segmented input:checked + label {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.yt-export-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 @media (max-width: 780px) {
   .topbar {
     flex-direction: column;
@@ -554,7 +647,8 @@ input[type="range"] {
   }
 
   .topbar-controls {
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
   }
 
@@ -567,9 +661,10 @@ input[type="range"] {
   }
 
   .tuning-popover,
-  .drawer {
+  .drawer,
+  .yt-studio-panel {
     top: auto;
-    bottom: 68px;
+    bottom: 76px;
     left: 12px;
     right: 12px;
     width: auto;

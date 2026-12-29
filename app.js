@@ -146,17 +146,70 @@ class PhumKhmerApp {
     this.frameCount = 0;
     this.lastFpsTime = performance.now();
     this.startTime = performance.now();
+    this.lastFrameTime = this.startTime;
     this.readyToHideLoading = false;
     this.framesRendered = 0;
     this.sampanEntity = null;
     this.waterEntity = null;
 
+    // 3D Khmer Character & YouTube Studio state
+    this.ytFormat = 'free';
+    this.ytPose = 'welcome';
+    this.ytIncludeTitle = false;
+    this.pendingCapture = null;
+    this.poseInitialized = false;
+    this.poseBlend = { armRX: 0, armRY: 0, armRZ: 0, armLX: 0, armLY: 0, armLZ: 0, headX: 0, headY: 0, headZ: 0 };
+    this.charEntities = {};
+    this.charLanternLightIdx = -1;
+
     this.initFilamentEngine();
     this.buildUI();
     this.bindEvents();
     this.resize();
+    this.applyQueryParams();
     this.render = this.render.bind(this);
     requestAnimationFrame(this.render);
+  }
+
+  applyQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    const mood = params.get('mood');
+    if (mood && MOODS[mood]) {
+      const moodInput = document.getElementById(`mood-${mood}`);
+      if (moodInput) moodInput.checked = true;
+      this.applyMood(mood);
+    }
+
+    const pose = params.get('pose');
+    if (pose && ['welcome', 'wave', 'lantern_high'].includes(pose)) {
+      this.ytPose = pose;
+      const poseInput = document.querySelector(`input[name="yt-pose"][value="${pose}"]`);
+      if (poseInput) poseInput.checked = true;
+    }
+
+    const title = params.get('title');
+    if (title === '1' || title === 'true') {
+      this.ytIncludeTitle = true;
+      const titleCtrl = document.getElementById('ctrl-yt-title');
+      if (titleCtrl) titleCtrl.checked = true;
+    }
+
+    const frame = params.get('frame');
+    if (frame && frame !== 'free' && this.meta.ytPresets && this.meta.ytPresets[frame]) {
+      const p = this.meta.ytPresets[frame];
+      this.ytFormat = frame;
+      const frameInput = document.querySelector(`input[name="yt-frame"][value="${frame}"]`);
+      if (frameInput) frameInput.checked = true;
+      this.cam.target = [...p.target];
+      this.cam.yaw = p.yaw;
+      this.cam.pitch = p.pitch;
+      this.cam.distance = p.distance;
+      this.camAnim = null;
+      document.querySelectorAll('.vp-tab').forEach((btn) => {
+        btn.setAttribute('aria-selected', btn.dataset.vp === 'khmer_character' ? 'true' : 'false');
+      });
+      this.updateYtFrameOverlay();
+    }
   }
 
   initFilamentEngine() {
@@ -200,36 +253,48 @@ class PhumKhmerApp {
       .build(engine, this.sunEntity);
     this.scene.addEntity(this.sunEntity);
 
-    // Six warm physical Khmer village lantern point lights (ចង្កៀង)
+    // Warm physical Khmer village & character lantern point lights (ចង្កៀង)
     this.lanternEntities = [];
-    for (const lp of (this.meta.lanternLights || [])) {
+    (this.meta.lanternLights || []).forEach((lp, idx) => {
       const ent = Filament.EntityManager.get().create();
       Filament.LightManager.Builder(Filament.LightManager$Type.POINT)
-        .color([1.0, 0.68, 0.28])
+        .color(lp.isCharLantern ? [1.0, 0.72, 0.34] : [1.0, 0.68, 0.28])
         .intensity(MOODS.sunset.lanternIntensity)
         .position(lp.position)
-        .falloff(12.0)
+        .falloff(lp.isCharLantern ? 6.5 : 12.0)
         .castShadows(false)
         .build(engine, ent);
       this.scene.addEntity(ent);
-      this.lanternEntities.push({ entity: ent, label: lp.label, basePos: lp.position });
-    }
+      if (lp.isCharLantern) this.charLanternLightIdx = idx;
+      this.lanternEntities.push({ entity: ent, label: lp.label, basePos: lp.position, isCharLantern: !!lp.isCharLantern });
+    });
 
-    // Load self-contained phum_khmer.glb (includes embedded PBR textures + Pond_Water mesh)
+    // Load self-contained phum_khmer.glb (includes embedded PBR textures, Pond_Water & 3D Character Rig)
     setProgress(58, 'កំពុងផ្ទុកភូមិខ្មែរ 3D…');
     this.loader = engine.createAssetLoader();
     this.asset = this.loader.createAsset(ASSETS.glb);
     this.assetLoaded = false;
     this.asset.loadResources(() => {
       this.assetLoaded = true;
-      setProgress(92, 'រៀបចំពន្លឺ និងស្រះឈូក…');
+      setProgress(92, 'រៀបចំពន្លឺ និងតួអង្គ 3D…');
       const sampanFound = this.asset.getEntitiesByPrefix('Sampan_Boat');
-      if (sampanFound && sampanFound.length > 0) {
-        this.sampanEntity = sampanFound[0];
-      }
+      if (sampanFound && sampanFound.length > 0) this.sampanEntity = sampanFound[0];
       const waterFound = this.asset.getEntitiesByPrefix('Pond_Water');
-      if (waterFound && waterFound.length > 0) {
-        this.waterEntity = waterFound[0];
+      if (waterFound && waterFound.length > 0) this.waterEntity = waterFound[0];
+
+      // Resolve hierarchical articulated Khmer character nodes
+      const rigNames = ['Char_Root', 'Char_Torso', 'Char_Head', 'Char_Arm_R', 'Char_Lantern', 'Char_Arm_L'];
+      for (const name of rigNames) {
+        let ent = null;
+        if (typeof this.asset.getFirstEntityByName === 'function') {
+          const e = this.asset.getFirstEntityByName(name);
+          if (e && e.getId() !== 0) ent = e;
+        }
+        if (!ent) {
+          const arr = this.asset.getEntitiesByName(name);
+          if (arr && arr.length > 0 && arr[0].getId() !== 0) ent = arr[0];
+        }
+        if (ent) this.charEntities[name] = ent;
       }
       this.readyToHideLoading = true;
     }, () => {});
@@ -356,6 +421,70 @@ class PhumKhmerApp {
     };
   }
 
+  flyToPreset(preset, activeTabId = 'khmer_character') {
+    if (!preset) return;
+    if (activeTabId) {
+      document.querySelectorAll('.vp-tab').forEach((btn) => {
+        btn.setAttribute('aria-selected', btn.dataset.vp === activeTabId ? 'true' : 'false');
+      });
+    }
+    if (this.reducedMotion) {
+      this.cam.target = [...preset.target];
+      this.cam.yaw = preset.yaw;
+      this.cam.pitch = preset.pitch;
+      this.cam.distance = preset.distance;
+      this.camAnim = null;
+      return;
+    }
+    this.camAnim = {
+      start: performance.now(),
+      duration: 820,
+      from: {
+        target: [...this.cam.target],
+        yaw: this.cam.yaw,
+        pitch: this.cam.pitch,
+        distance: this.cam.distance,
+      },
+      to: {
+        target: [...preset.target],
+        yaw: preset.yaw,
+        pitch: preset.pitch,
+        distance: preset.distance,
+      },
+    };
+  }
+
+  updateYtFrameOverlay() {
+    const overlay = document.getElementById('yt-frame-overlay');
+    const box = document.getElementById('yt-frame-box');
+    if (!overlay || !box) return;
+    if (this.ytFormat === 'free') {
+      overlay.hidden = true;
+      return;
+    }
+    const preset = this.meta.ytPresets && this.meta.ytPresets[this.ytFormat];
+    if (!preset) {
+      overlay.hidden = true;
+      return;
+    }
+    overlay.hidden = false;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const padX = Math.max(16, vw * 0.04);
+    const padY = Math.max(68, vh * 0.09);
+    const availW = Math.max(120, vw - padX * 2);
+    const availH = Math.max(120, vh - padY * 2);
+    const targetAspect = preset.width / preset.height;
+    let bw = availW;
+    let bh = bw / targetAspect;
+    if (bh > availH) {
+      bh = availH;
+      bw = bh * targetAspect;
+    }
+    box.style.width = `${Math.round(bw)}px`;
+    box.style.height = `${Math.round(bh)}px`;
+  }
+
   showLandmark(name) {
     const info = this.meta.landmarks[name];
     if (!info) return;
@@ -377,6 +506,11 @@ class PhumKhmerApp {
     document.getElementById('drawer-landmark').hidden = false;
     document.getElementById('popover-tuning').hidden = true;
     document.getElementById('btn-tuning').setAttribute('aria-expanded', 'false');
+    const ytDrawer = document.getElementById('drawer-yt-studio');
+    if (ytDrawer) {
+      ytDrawer.hidden = true;
+      document.getElementById('btn-yt-studio').setAttribute('aria-expanded', 'false');
+    }
   }
 
   buildUI() {
@@ -426,25 +560,100 @@ class PhumKhmerApp {
       });
     });
 
+    const btnYt = document.getElementById('btn-yt-studio');
+    const drawerYt = document.getElementById('drawer-yt-studio');
     const btnRef = document.getElementById('btn-references');
     const drawerRef = document.getElementById('drawer-references');
+    const btnTune = document.getElementById('btn-tuning');
+    const popTune = document.getElementById('popover-tuning');
+
+    if (btnYt && drawerYt) {
+      btnYt.addEventListener('click', () => {
+        const willOpen = drawerYt.hidden;
+        drawerYt.hidden = !willOpen;
+        btnYt.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) {
+          document.getElementById('drawer-landmark').hidden = true;
+          popTune.hidden = true;
+          btnTune.setAttribute('aria-expanded', 'false');
+          if (window.innerWidth <= 920) {
+            drawerRef.hidden = true;
+            btnRef.setAttribute('aria-expanded', 'false');
+          }
+        }
+      });
+      document.getElementById('close-yt-studio').addEventListener('click', () => {
+        drawerYt.hidden = true;
+        btnYt.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.querySelectorAll('input[name="yt-frame"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        if (!e.target.checked) return;
+        this.ytFormat = e.target.value;
+        this.updateYtFrameOverlay();
+        const statusEl = document.getElementById('yt-export-status');
+        if (this.ytFormat === 'free') {
+          this.flyToViewpoint('overview');
+          if (statusEl) statusEl.textContent = '';
+        } else {
+          const preset = this.meta.ytPresets && this.meta.ytPresets[this.ytFormat];
+          if (preset) {
+            this.flyToPreset(preset, 'khmer_character');
+            if (statusEl) statusEl.textContent = `Frame ready: ${preset.width}×${preset.height}`;
+          }
+        }
+      });
+    });
+
+    document.querySelectorAll('input[name="yt-pose"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.checked) this.ytPose = e.target.value;
+      });
+    });
+
+    const titleCtrl = document.getElementById('ctrl-yt-title');
+    if (titleCtrl) {
+      titleCtrl.addEventListener('change', (e) => {
+        this.ytIncludeTitle = e.target.checked;
+      });
+    }
+
+    const exportBtn = document.getElementById('btn-export-png');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        this.pendingCapture = this.ytFormat || 'free';
+        const statusEl = document.getElementById('yt-export-status');
+        if (statusEl) statusEl.textContent = 'កំពុងថត និងទាញយក PNG…';
+      });
+    }
+
     btnRef.addEventListener('click', () => {
       const willOpen = drawerRef.hidden;
       drawerRef.hidden = !willOpen;
       btnRef.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen && window.innerWidth <= 920 && drawerYt) {
+        drawerYt.hidden = true;
+        btnYt.setAttribute('aria-expanded', 'false');
+      }
     });
     document.getElementById('close-references').addEventListener('click', () => {
       drawerRef.hidden = true;
       btnRef.setAttribute('aria-expanded', 'false');
     });
 
-    const btnTune = document.getElementById('btn-tuning');
-    const popTune = document.getElementById('popover-tuning');
     btnTune.addEventListener('click', () => {
       const willOpen = popTune.hidden;
       popTune.hidden = !willOpen;
       btnTune.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      if (willOpen) document.getElementById('drawer-landmark').hidden = true;
+      if (willOpen) {
+        document.getElementById('drawer-landmark').hidden = true;
+        if (drawerYt) {
+          drawerYt.hidden = true;
+          btnYt.setAttribute('aria-expanded', 'false');
+        }
+      }
     });
     document.getElementById('close-tuning').addEventListener('click', () => {
       popTune.hidden = true;
@@ -532,7 +741,7 @@ class PhumKhmerApp {
         const pts = Array.from(this.activeTouches.values());
         const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         if (this.lastPinchDist !== null) {
-          this.cam.distance = Math.max(5.5, Math.min(48, this.cam.distance - (d - this.lastPinchDist) * 0.05));
+          this.cam.distance = Math.max(1.5, Math.min(48, this.cam.distance - (d - this.lastPinchDist) * 0.05));
         }
         this.lastPinchDist = d;
         return;
@@ -572,7 +781,7 @@ class PhumKhmerApp {
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       this.camAnim = null;
-      this.cam.distance = Math.max(5.5, Math.min(48, this.cam.distance * (1 + Math.sign(e.deltaY) * 0.09)));
+      this.cam.distance = Math.max(1.5, Math.min(48, this.cam.distance * (1 + Math.sign(e.deltaY) * 0.09)));
     }, { passive: false });
 
     window.addEventListener('keydown', (e) => this.keys.add(e.key.toLowerCase()));
@@ -605,6 +814,7 @@ class PhumKhmerApp {
     const aspect = w / h;
     const fov = aspect < 1 ? Filament.Camera$Fov.HORIZONTAL : Filament.Camera$Fov.VERTICAL;
     this.camera.setProjectionFov(44, aspect, 0.25, 160.0, fov);
+    this.updateYtFrameOverlay();
   }
 
   updateCamera(now) {
@@ -658,8 +868,230 @@ class PhumKhmerApp {
     this.camera.lookAt(eye, this.cam.target, [0, 1, 0]);
   }
 
+  updateCharacterRig(elapsed, dt, lm) {
+    const rig = this.meta.characterRig;
+    if (!rig || !rig.nodes || !this.charEntities.Char_Root) return;
+    const nodes = rig.nodes;
+    const motion = this.reducedMotion ? 0 : 1;
+
+    // Target joint angles for live interactive poses
+    let target;
+    if (this.ytPose === 'wave') {
+      target = {
+        armRX: -0.06 + motion * 0.02 * Math.sin(elapsed * 1.5),
+        armRY: 0.0,
+        armRZ: -0.04,
+        armLX: -0.55,
+        armLY: 0.12,
+        armLZ: 1.02 + motion * 0.24 * Math.sin(elapsed * 5.2),
+        headX: -0.04 + motion * 0.02 * Math.sin(elapsed * 2.1),
+        headY: 0.08 + motion * 0.03 * Math.sin(elapsed * 1.4),
+        headZ: -0.08,
+      };
+    } else if (this.ytPose === 'lantern_high') {
+      target = {
+        armRX: -0.82 + motion * 0.025 * Math.sin(elapsed * 1.6),
+        armRY: -0.18,
+        armRZ: -0.14,
+        armLX: -0.10 + motion * 0.02 * Math.sin(elapsed * 1.3),
+        armLY: 0.05,
+        armLZ: 0.12,
+        headX: -0.02,
+        headY: -0.14 + motion * 0.03 * Math.sin(elapsed * 0.9),
+        headZ: 0.04,
+      };
+    } else {
+      target = {
+        armRX: 0.02 * motion * Math.sin(elapsed * 1.6),
+        armRY: 0.0,
+        armRZ: 0.0,
+        armLX: -0.14 + motion * 0.025 * Math.sin(elapsed * 1.4),
+        armLY: 0.08,
+        armLZ: 0.14 + motion * 0.02 * Math.cos(elapsed * 1.2),
+        headX: 0.03 * motion * Math.sin(elapsed * 1.2),
+        headY: 0.06 * motion * Math.sin(elapsed * 0.7),
+        headZ: 0.04 * motion * Math.cos(elapsed * 0.65),
+      };
+    }
+
+    if (!this.poseInitialized) {
+      Object.assign(this.poseBlend, target);
+      this.poseInitialized = true;
+    } else {
+      const alpha = this.reducedMotion ? 1.0 : (1 - Math.exp(-Math.min(dt, 0.25) * 8.5));
+      for (const k of Object.keys(target)) {
+        this.poseBlend[k] += (target[k] - this.poseBlend[k]) * alpha;
+      }
+    }
+
+    const tcm = this.engine.getTransformManager();
+    const setLocalMat = (name, mat) => {
+      const ent = this.charEntities[name];
+      if (!ent) return;
+      const inst = tcm.getInstance(ent);
+      if (inst) {
+        tcm.setTransform(inst, mat);
+        inst.delete();
+      }
+    };
+
+    const composeRest = (name) => {
+      const info = nodes[name];
+      const m = mat4.create();
+      if (info) {
+        mat4.fromRotationTranslation(m, info.rotation, info.translation);
+      }
+      return m;
+    };
+
+    const rootMat = composeRest('Char_Root');
+    const breathY = motion * 0.008 * Math.sin(elapsed * 1.85);
+    const breathX = motion * 0.018 * Math.sin(elapsed * 1.85);
+
+    const torsoMat = composeRest('Char_Torso');
+    mat4.translate(torsoMat, torsoMat, [0, breathY, 0]);
+    mat4.rotateX(torsoMat, torsoMat, breathX);
+    setLocalMat('Char_Torso', torsoMat);
+
+    const headMat = composeRest('Char_Head');
+    mat4.rotateY(headMat, headMat, this.poseBlend.headY);
+    mat4.rotateX(headMat, headMat, this.poseBlend.headX);
+    mat4.rotateZ(headMat, headMat, this.poseBlend.headZ);
+    setLocalMat('Char_Head', headMat);
+
+    const armRInfo = nodes.Char_Arm_R;
+    const armRRot = mat4.create();
+    mat4.rotateY(armRRot, armRRot, this.poseBlend.armRY);
+    mat4.rotateX(armRRot, armRRot, this.poseBlend.armRX);
+    mat4.rotateZ(armRRot, armRRot, this.poseBlend.armRZ);
+    const armRMat = mat4.create();
+    mat4.fromTranslation(armRMat, armRInfo.translation);
+    mat4.multiply(armRMat, armRMat, armRRot);
+    setLocalMat('Char_Arm_R', armRMat);
+
+    // Keep Char_Lantern hanging vertically via gravity + gentle pendulum sway
+    const lanternInfo = nodes.Char_Lantern;
+    const parentRot = mat4.create();
+    mat4.rotateX(parentRot, parentRot, breathX);
+    mat4.multiply(parentRot, parentRot, armRRot);
+    const invParentRot = mat4.create();
+    mat4.invert(invParentRot, parentRot);
+    const lanternMat = mat4.create();
+    mat4.fromTranslation(lanternMat, lanternInfo.translation);
+    mat4.multiply(lanternMat, lanternMat, invParentRot);
+    if (motion > 0) {
+      mat4.rotateZ(lanternMat, lanternMat, Math.sin(elapsed * 2.1) * 0.048);
+      mat4.rotateX(lanternMat, lanternMat, Math.cos(elapsed * 1.7) * 0.032);
+    }
+    setLocalMat('Char_Lantern', lanternMat);
+
+    const armLInfo = nodes.Char_Arm_L;
+    const armLMat = mat4.create();
+    mat4.fromTranslation(armLMat, armLInfo.translation);
+    mat4.rotateZ(armLMat, armLMat, this.poseBlend.armLZ);
+    mat4.rotateX(armLMat, armLMat, this.poseBlend.armLX);
+    mat4.rotateY(armLMat, armLMat, this.poseBlend.armLY);
+    setLocalMat('Char_Arm_L', armLMat);
+
+    // Sync Filament POINT light to exact world-space center of the glowing bamboo lantern
+    if (this.charLanternLightIdx >= 0 && this.lanternEntities[this.charLanternLightIdx]) {
+      const worldMat = mat4.create();
+      mat4.multiply(worldMat, rootMat, torsoMat);
+      mat4.multiply(worldMat, worldMat, armRMat);
+      mat4.multiply(worldMat, worldMat, lanternMat);
+      const lc = rig.lanternLocalCenter || [0, -0.238, 0];
+      const wx = worldMat[0] * lc[0] + worldMat[4] * lc[1] + worldMat[8] * lc[2] + worldMat[12];
+      const wy = worldMat[1] * lc[0] + worldMat[5] * lc[1] + worldMat[9] * lc[2] + worldMat[13];
+      const wz = worldMat[2] * lc[0] + worldMat[6] * lc[1] + worldMat[10] * lc[2] + worldMat[14];
+      const li = lm.getInstance(this.lanternEntities[this.charLanternLightIdx].entity);
+      lm.setPosition(li, [wx, wy, wz]);
+      li.delete();
+    }
+  }
+
+  captureYouTubePng(formatKey) {
+    const preset = this.meta.ytPresets && this.meta.ytPresets[formatKey];
+    const outW = preset ? preset.width : canvas.width;
+    const outH = preset ? preset.height : canvas.height;
+    const off = document.createElement('canvas');
+    off.width = outW;
+    off.height = outH;
+    const ctx = off.getContext('2d');
+    if (!ctx) return;
+
+    const srcW = canvas.width;
+    const srcH = canvas.height;
+    const srcAspect = srcW / Math.max(1, srcH);
+    const dstAspect = outW / Math.max(1, outH);
+    let sx = 0;
+    let sy = 0;
+    let sw = srcW;
+    let sh = srcH;
+    if (srcAspect > dstAspect) {
+      sw = Math.round(srcH * dstAspect);
+      sx = Math.round((srcW - sw) * 0.5);
+    } else if (srcAspect < dstAspect) {
+      sh = Math.round(srcW / dstAspect);
+      sy = Math.round((srcH - sh) * 0.5);
+    }
+    ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+    if (this.ytIncludeTitle) {
+      const grad = ctx.createLinearGradient(0, outH * 0.68, 0, outH);
+      grad.addColorStop(0, 'rgba(10, 18, 15, 0.0)');
+      grad.addColorStop(1, 'rgba(10, 18, 15, 0.72)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, outH * 0.68, outW, outH * 0.32);
+
+      const scale = Math.min(outW, outH) / 1080;
+      const pad = Math.round(58 * scale);
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#fff5dc';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = Math.round(18 * scale);
+      ctx.font = `700 ${Math.round(86 * scale)}px "Noto Serif Khmer", "Kantumruy Pro", serif`;
+      ctx.fillText('ភូមិខ្មែរ', pad, outH - Math.round(78 * scale));
+
+      ctx.fillStyle = '#f2c166';
+      ctx.shadowBlur = Math.round(10 * scale);
+      ctx.font = `600 ${Math.round(34 * scale)}px "Kantumruy Pro", sans-serif`;
+      ctx.fillText('PHUM KHMER · 3D FILAMENT', pad, outH - Math.round(34 * scale));
+      ctx.shadowBlur = 0;
+    }
+
+    const fileName = `phum-khmer-${formatKey}-${this.mood}-${this.ytPose}.png`;
+    const statusEl = document.getElementById('yt-export-status');
+    try {
+      off.toBlob((blob) => {
+        if (!blob) {
+          if (statusEl) statusEl.textContent = 'Export failed: could not encode PNG';
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const kb = Math.round(blob.size / 1024);
+        if (statusEl) statusEl.textContent = `Saved ${outW}×${outH} (${kb} KB): ${fileName}`;
+      }, 'image/png');
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Export failed: ${err && err.message ? err.message : err}`;
+    }
+  }
+
   render() {
-    const now = performance.now();
+    if (document.hidden) {
+      setTimeout(this.render, 250);
+      return;
+    }
+    const frameStart = performance.now();
+    const dt = Math.max(0.001, (frameStart - this.lastFrameTime) * 0.001);
+    this.lastFrameTime = frameStart;
+    const now = frameStart;
     const elapsed = (now - this.startTime) * 0.001;
 
     if (this.asset) {
@@ -708,27 +1140,45 @@ class PhumKhmerApp {
       }
     }
 
-    // Flicker village lantern point lights softly at sunset & night
+    // Flicker village & character lantern point lights softly
     const baseL = MOODS[this.mood].lanternIntensity;
     const lm = this.engine.getLightManager();
     for (let i = 0; i < this.lanternEntities.length; i++) {
-      const li = lm.getInstance(this.lanternEntities[i].entity);
-      const flick = baseL > 0 ? (1.0 + 0.07 * Math.sin(elapsed * 5.2 + i * 1.9) + 0.04 * Math.cos(elapsed * 9.7 + i)) : 0;
-      lm.setIntensity(li, baseL * flick);
+      const le = this.lanternEntities[i];
+      const li = lm.getInstance(le.entity);
+      let intensity = baseL;
+      if (le.isCharLantern) {
+        const raiseBoost = this.ytPose === 'lantern_high' ? 1.45 : 1.0;
+        const charBase = this.mood === 'day'
+          ? (this.ytPose === 'lantern_high' ? 1200 : 320)
+          : (this.mood === 'sunset' ? 3200 : 17500);
+        intensity = charBase * raiseBoost;
+      }
+      const flick = intensity > 0 ? (1.0 + 0.07 * Math.sin(elapsed * 5.2 + i * 1.9) + 0.04 * Math.cos(elapsed * 9.7 + i)) : 0;
+      lm.setIntensity(li, intensity * flick);
       li.delete();
     }
 
+    this.updateCharacterRig(elapsed, dt, lm);
     this.updateCamera(now);
 
     // One-frame GL error sniffer on frame 2 to pinpoint any WebGL driver error
     window.__sniffGl = (this.framesRendered === 2);
+    let didRender = false;
     if (this.renderer.beginFrame(this.swapChain)) {
       this.renderer.renderView(this.view);
       this.renderer.endFrame();
       this.framesRendered++;
+      didRender = true;
     }
     this.engine.execute();
     window.__sniffGl = false;
+
+    if (this.pendingCapture && didRender && this.readyToHideLoading && this.framesRendered >= 3) {
+      const fmt = this.pendingCapture;
+      this.pendingCapture = null;
+      this.captureYouTubePng(fmt);
+    }
 
     if (this.readyToHideLoading && this.framesRendered >= 3 && !loadingScreen.classList.contains('is-hidden')) {
       setProgress(100, 'រួចរាល់!');
@@ -749,7 +1199,12 @@ class PhumKhmerApp {
       this.lastFpsTime = now;
     }
 
-    requestAnimationFrame(this.render);
+    const frameCost = performance.now() - frameStart;
+    if (frameCost > 110) {
+      setTimeout(() => requestAnimationFrame(this.render), 90);
+    } else {
+      requestAnimationFrame(this.render);
+    }
   }
 }
 

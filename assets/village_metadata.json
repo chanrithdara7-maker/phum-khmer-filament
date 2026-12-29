@@ -2,6 +2,15 @@
   "title": "ភូមិខ្មែរ (Phum Khmer)",
   "lanternLights": [
     {
+      "label": "Character Bamboo Lantern",
+      "position": [
+        -2.477,
+        1.702,
+        5.18
+      ],
+      "isCharLantern": true
+    },
+    {
       "label": "Pteas Khmer under-house",
       "position": [
         -6.44,
@@ -50,6 +59,94 @@
       ]
     }
   ],
+  "characterRig": {
+    "nodes": {
+      "Char_Root": {
+        "translation": [
+          -2.2,
+          0.9,
+          4.95
+        ],
+        "rotation": [
+          -0.0,
+          -0.109778,
+          -0.0,
+          0.993956
+        ]
+      },
+      "Char_Torso": {
+        "translation": [
+          0.0,
+          0.9,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Char_Head": {
+        "translation": [
+          0.0,
+          0.42,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Char_Arm_R": {
+        "translation": [
+          -0.205,
+          0.405,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Char_Lantern": {
+        "translation": [
+          -0.015,
+          -0.265,
+          0.285
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "Char_Arm_L": {
+        "translation": [
+          0.205,
+          0.405,
+          0.0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "lanternLocalCenter": [
+      0.0,
+      -0.238,
+      0.0
+    ],
+    "lanternLightIndex": 0
+  },
   "waterPlane": {
     "center": [
       2.2,
@@ -60,6 +157,47 @@
       10.4,
       7.2
     ]
+  },
+  "ytPresets": {
+    "post_1x1": {
+      "labelKm": "1:1 Post",
+      "width": 1080,
+      "height": 1080,
+      "target": [
+        -2.2,
+        2.03,
+        4.95
+      ],
+      "yaw": 0.16,
+      "pitch": 0.04,
+      "distance": 2.48
+    },
+    "thumb_16x9": {
+      "labelKm": "16:9 Thumb",
+      "width": 1920,
+      "height": 1080,
+      "target": [
+        -2.95,
+        2.02,
+        4.35
+      ],
+      "yaw": -0.22,
+      "pitch": 0.05,
+      "distance": 3.55
+    },
+    "shorts_9x16": {
+      "labelKm": "9:16 Shorts",
+      "width": 1080,
+      "height": 1920,
+      "target": [
+        -2.2,
+        1.94,
+        4.95
+      ],
+      "yaw": 0.14,
+      "pitch": 0.05,
+      "distance": 3.25
+    }
   },
   "viewpoints": [
     {
@@ -74,6 +212,19 @@
       "yaw": 0.42,
       "pitch": 0.34,
       "distance": 26.5
+    },
+    {
+      "id": "khmer_character",
+      "labelKm": "អ្នកភូមិខ្មែរ",
+      "labelEn": "Khmer Villager",
+      "target": [
+        -2.2,
+        2.03,
+        4.95
+      ],
+      "yaw": 0.16,
+      "pitch": 0.04,
+      "distance": 2.55
     },
     {
       "id": "pteas_khmer",
@@ -129,6 +280,20 @@
     }
   ],
   "landmarks": {
+    "Char_": {
+      "titleKm": "អ្នកភូមិខ្មែរ (3D)",
+      "titleEn": "Procedural 3D Khmer Villager",
+      "summary": "Sculpted 100% in Python & NumPy code with smooth vertex normals, procedural woven red-and-gold Khmer krama scarf (ក្រមា), cream linen shirt, deep indigo sampot (សំពត់), expressive 3D eyes and layered hair, articulated arms, and a 16-rib woven bamboo lantern (ចង្កៀងឫស្សី).",
+      "viewpointId": "khmer_character",
+      "reference": "ref_waterside_village.jpg"
+    },
+    "Character_Pier": {
+      "titleKm": "ស្ពានឈើមាត់ស្រះ",
+      "titleEn": "Wooden Boat-Landing Pier",
+      "summary": "Plank boardwalk extending from the courtyard bank over the lotus pond with low hemp-rope mooring bollards so the Khmer villager, sampot, and glowing bamboo lantern stay clearly framed.",
+      "viewpointId": "khmer_character",
+      "reference": "ref_waterside_village.jpg"
+    },
     "Pteas_Khmer": {
       "titleKm": "ផ្ទះខ្មែរពីរជាន់",
       "titleEn": "Double-Tiered Khmer Stilt House",

@@ -19,8 +19,12 @@ import json
 import math
 import os
 import struct
+import sys
 import numpy as np
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from character_khmer import make_character_textures, build_khmer_character_and_pier
 
 OUT_DIR = "/home/antigravity/phum-khmer-filament/assets"
 GLB_PATH = os.path.join(OUT_DIR, "phum_khmer.glb")
@@ -320,6 +324,9 @@ def make_all_textures():
         "mr": png_bytes(pack_mr(np.full((sz, sz), 0.07, dtype=np.float32), np.full((sz, sz), 0.12, dtype=np.float32))),
     }
 
+    # 12. Procedural stylized 3D Khmer villager textures (skin, eye, hair, linen, krama, sampot)
+    textures.update(make_character_textures(tileable_fbm, height_to_normal, pack_mr, png_bytes))
+
     return textures
 
 
@@ -387,10 +394,14 @@ def xform(pt, origin=(0, 0, 0), yaw=0.0):
 
 
 class NodeBuilder:
-    def __init__(self, name, origin=(0, 0, 0), yaw=0.0):
+    def __init__(self, name, origin=(0, 0, 0), yaw=0.0, translation=None, rotation=None, children=None, local_space=False):
         self.name = name
         self.origin = origin
         self.yaw = yaw
+        self.translation = list(translation) if translation is not None else None
+        self.rotation = list(rotation) if rotation is not None else None
+        self.children = list(children) if children is not None else []
+        self.local_space = local_space
         self.parts = {}
 
     def part(self, mat):
@@ -399,6 +410,8 @@ class NodeBuilder:
         return self.parts[mat]
 
     def xf(self, p):
+        if self.local_space:
+            return p
         return xform(p, self.origin, self.yaw)
 
     def box(self, mat, cx, cy, cz, sx, sy, sz, uv_tile=1.0, rot_z=0.0, rot_x=0.0):
@@ -1405,13 +1418,21 @@ def export_glb(nodes, textures, out_path):
         tex_mat("grass", "grass", 1.0, 0.0, False, 0.9),
         tex_mat("palm_bark", "palm_bark", 1.0, 0.0, False, 1.25),
         pond_water_mat,
+        tex_mat("char_skin", "char_skin", 1.0, 0.0, True, 0.4),
+        tex_mat("char_eye", "char_eye", 1.0, 0.0, True, 0.1),
+        tex_mat("char_hair", "char_hair", 1.0, 0.0, True, 0.9),
+        tex_mat("char_linen", "char_linen", 1.0, 0.0, True, 0.9),
+        tex_mat("char_krama", "char_krama", 1.0, 0.0, True, 1.1),
+        tex_mat("char_sampot", "char_sampot", 1.0, 0.0, True, 0.95),
+        solid_mat("char_lip", (0.62, 0.31, 0.27, 1.0), rough=0.42, double_sided=True),
+        solid_mat("char_teeth", (0.95, 0.93, 0.88, 1.0), rough=0.25, double_sided=True),
         solid_mat("door_dark", (0.10, 0.065, 0.045, 1.0), rough=0.72),
         solid_mat("stone", (0.48, 0.46, 0.42, 1.0), rough=0.88),
         solid_mat("gold_trim", (0.85, 0.64, 0.22, 1.0), rough=0.34, metal=0.78),
         solid_mat("glazed_jar", (0.24, 0.12, 0.06, 1.0), rough=0.20, metal=0.05),
         solid_mat("dark_water", (0.04, 0.08, 0.07, 1.0), rough=0.05, metal=0.05),
         solid_mat("hammock", (0.64, 0.22, 0.16, 1.0), rough=0.88, double_sided=True),
-        solid_mat("lantern_glow", (1.0, 0.80, 0.36, 1.0), rough=0.25, emissive=(1.0, 0.62, 0.20)),
+        solid_mat("lantern_glow", (1.0, 0.82, 0.38, 1.0), rough=0.22, emissive=(1.0, 0.72, 0.28)),
         solid_mat("pond_bed", (0.16, 0.17, 0.11, 1.0), rough=0.95),
         solid_mat("paddy_green", (0.24, 0.44, 0.12, 1.0), rough=0.82),
         solid_mat("palm_leaf", (0.15, 0.34, 0.10, 1.0), rough=0.62, double_sided=True),
@@ -1424,9 +1445,10 @@ def export_glb(nodes, textures, out_path):
 
     meshes = []
     gltf_nodes = []
-    total_tris = 0
+    root_node_indices = []
+    total_tris = [0]
 
-    for nb in nodes:
+    def emit_node(nb):
         primitives = []
         for mat_name, mp in nb.parts.items():
             if not mp.idx:
@@ -1456,7 +1478,7 @@ def export_glb(nodes, textures, out_path):
             else:
                 idx_arr = np.array(mp.idx, dtype=np.uint32)
                 idx_comp_type = 5125
-            total_tris += len(idx_arr) // 3
+            total_tris[0] += len(idx_arr) // 3
 
             p_bv = add_bytes(pos_arr.tobytes(), 34962)
             n_bv = add_bytes(nor_arr.tobytes(), 34962)
@@ -1484,15 +1506,33 @@ def export_glb(nodes, textures, out_path):
                 "material": mat_idx[mat_name],
             })
 
+        node_obj = {"name": nb.name}
+        if nb.translation is not None:
+            node_obj["translation"] = [float(x) for x in nb.translation]
+        if nb.rotation is not None:
+            node_obj["rotation"] = [float(x) for x in nb.rotation]
         if primitives:
             m_idx = len(meshes)
             meshes.append({"name": nb.name, "primitives": primitives})
-            gltf_nodes.append({"name": nb.name, "mesh": m_idx})
+            node_obj["mesh"] = m_idx
+        child_indices = [emit_node(ch) for ch in nb.children]
+        if child_indices:
+            node_obj["children"] = child_indices
+        if "mesh" not in node_obj and "children" not in node_obj:
+            return None
+        n_idx = len(gltf_nodes)
+        gltf_nodes.append(node_obj)
+        return n_idx
+
+    for nb in nodes:
+        r_idx = emit_node(nb)
+        if r_idx is not None:
+            root_node_indices.append(r_idx)
 
     gltf = {
         "asset": {"version": "2.0", "generator": "build_phum_khmer.py (Google Filament demo)"},
         "scene": 0,
-        "scenes": [{"name": "PhumKhmer", "nodes": list(range(len(gltf_nodes)))}],
+        "scenes": [{"name": "PhumKhmer", "nodes": root_node_indices}],
         "nodes": gltf_nodes,
         "meshes": meshes,
         "materials": mat_defs,
@@ -1517,7 +1557,7 @@ def export_glb(nodes, textures, out_path):
         f.write(struct.pack("<II", len(bin_buf), 0x004E4942))
         f.write(bin_buf)
 
-    print(f"Wrote {out_path}: {total_len / (1024 * 1024):.2f} MB, {len(gltf_nodes)} landmarks, {total_tris:,} triangles")
+    print(f"Wrote {out_path}: {total_len / (1024 * 1024):.2f} MB, {len(gltf_nodes)} nodes ({len(root_node_indices)} roots), {total_tris[0]:,} triangles")
 
 
 def main():
@@ -1525,12 +1565,15 @@ def main():
     textures = make_all_textures()
     lantern_lights = []
 
-    print("Building real-photo-grounded Khmer village landmarks...")
+    print("Building real-photo-grounded Khmer village landmarks + procedural 3D character...")
+    pier_node, char_root_node, rig_meta = build_khmer_character_and_pier(NodeBuilder, lantern_lights)
     nodes = [
         build_pteas_khmer(lantern_lights),
         build_pteas_rong_dorl(lantern_lights),
         build_pteas_pet_waterside(lantern_lights),
         build_sala_samnak_and_pier(lantern_lights),
+        pier_node,
+        char_root_node,
         build_rice_granary(),
         build_oxcart(),
         build_spirit_house_and_fence(lantern_lights),
@@ -1545,7 +1588,37 @@ def main():
     metadata = {
         "title": "ភូមិខ្មែរ (Phum Khmer)",
         "lanternLights": lantern_lights,
+        "characterRig": rig_meta,
         "waterPlane": {"center": [2.2, -0.18, 5.6], "halfSize": [10.4, 7.2]},
+        "ytPresets": {
+            "post_1x1": {
+                "labelKm": "1:1 Post",
+                "width": 1080,
+                "height": 1080,
+                "target": [-2.20, 2.03, 4.95],
+                "yaw": 0.16,
+                "pitch": 0.04,
+                "distance": 2.48,
+            },
+            "thumb_16x9": {
+                "labelKm": "16:9 Thumb",
+                "width": 1920,
+                "height": 1080,
+                "target": [-2.95, 2.02, 4.35],
+                "yaw": -0.22,
+                "pitch": 0.05,
+                "distance": 3.55,
+            },
+            "shorts_9x16": {
+                "labelKm": "9:16 Shorts",
+                "width": 1080,
+                "height": 1920,
+                "target": [-2.20, 1.94, 4.95],
+                "yaw": 0.14,
+                "pitch": 0.05,
+                "distance": 3.25,
+            },
+        },
         "viewpoints": [
             {
                 "id": "overview",
@@ -1555,6 +1628,15 @@ def main():
                 "yaw": 0.42,
                 "pitch": 0.34,
                 "distance": 26.5,
+            },
+            {
+                "id": "khmer_character",
+                "labelKm": "អ្នកភូមិខ្មែរ",
+                "labelEn": "Khmer Villager",
+                "target": [-2.20, 2.03, 4.95],
+                "yaw": 0.16,
+                "pitch": 0.04,
+                "distance": 2.55,
             },
             {
                 "id": "pteas_khmer",
@@ -1594,6 +1676,20 @@ def main():
             },
         ],
         "landmarks": {
+            "Char_": {
+                "titleKm": "អ្នកភូមិខ្មែរ (3D)",
+                "titleEn": "Procedural 3D Khmer Villager",
+                "summary": "Sculpted 100% in Python & NumPy code with smooth vertex normals, procedural woven red-and-gold Khmer krama scarf (ក្រមា), cream linen shirt, deep indigo sampot (សំពត់), expressive 3D eyes and layered hair, articulated arms, and a 16-rib woven bamboo lantern (ចង្កៀងឫស្សី).",
+                "viewpointId": "khmer_character",
+                "reference": "ref_waterside_village.jpg",
+            },
+            "Character_Pier": {
+                "titleKm": "ស្ពានឈើមាត់ស្រះ",
+                "titleEn": "Wooden Boat-Landing Pier",
+                "summary": "Plank boardwalk extending from the courtyard bank over the lotus pond with low hemp-rope mooring bollards so the Khmer villager, sampot, and glowing bamboo lantern stay clearly framed.",
+                "viewpointId": "khmer_character",
+                "reference": "ref_waterside_village.jpg",
+            },
             "Pteas_Khmer": {
                 "titleKm": "ផ្ទះខ្មែរពីរជាន់",
                 "titleEn": "Double-Tiered Khmer Stilt House",
